@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -34,4 +34,3 @@ jobs:
         with:
           name: Poseidon-unsigned-ipa
           path: Poseidon-unsigned.ipa
-          retention-days: 14
