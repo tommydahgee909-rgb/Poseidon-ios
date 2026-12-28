@@ -1,0 +1,114 @@
+set -e
+unzip -o Poseidon_GitHub_Repo.zip
+mkdir -p Poseidon/Assets.xcassets .github/workflows
+mv -f PoseidonApp.swift Poseidon/PoseidonApp.swift
+echo '{"info":{"author":"xcode","version":1}}' > Poseidon/Assets.xcassets/Contents.json
+for f in Assets/*.svg; do
+  n=$(basename "$f" .svg)
+  mkdir -p "Poseidon/Assets.xcassets/${n}.imageset"
+  mv -f "$f" "Poseidon/Assets.xcassets/${n}.imageset/${n}.svg"
+  printf '{"images":[{"filename":"%s.svg","idiom":"universal"}],"info":{"author":"xcode","version":1},"properties":{"preserves-vector-representation":true}}\n' "$n" > "Poseidon/Assets.xcassets/${n}.imageset/Contents.json"
+done
+rm -rf Assets Info.plist Poseidon_GitHub_Repo.zip ic_bolt.svg ic_lock_chest.svg ic_sun.svg ic_unlock_chest.svg poseidon_trident.svg
+
+cat > Poseidon/Info.plist <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key><string>Poseidon</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>com.neptune.poseidon</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>Poseidon uses Bluetooth to connect to and scan for nearby devices.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key><string>Poseidon uses Bluetooth to communicate with nearby peripherals.</string>
+	<key>NSLocationWhenInUseUsageDescription</key><string>Poseidon requires location access to scan for Bluetooth devices and track location.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>Poseidon requires background location access to maintain tracking while the app is minimized.</string>
+	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<key>UIBackgroundModes</key><array><string>bluetooth-central</string><string>location</string></array>
+	<key>UILaunchScreen</key><dict/>
+	<key>UIRequiredDeviceCapabilities</key><array><string>bluetooth-le</string></array>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+	<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+</dict>
+</plist>
+EOF
+
+cat > project.yml <<'EOF'
+name: Poseidon
+options:
+  bundleIdPrefix: com.neptune
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Poseidon:
+    type: application
+    platform: iOS
+    sources:
+      - Poseidon
+    settings:
+      base:
+        PRODUCT_NAME: Poseidon
+        PRODUCT_BUNDLE_IDENTIFIER: com.neptune.poseidon
+        INFOPLIST_FILE: Poseidon/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+schemes:
+  Poseidon:
+    build:
+      targets:
+        Poseidon: all
+EOF
+
+cat > .github/workflows/build-ipa.yml <<'EOF'
+name: Build Unsigned iOS IPA
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild clean build \
+            -project Poseidon.xcodeproj \
+            -scheme Poseidon \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Poseidon.app Payload/
+          zip -r Poseidon-unsigned.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Poseidon-unsigned-ipa
+          path: Poseidon-unsigned.ipa
+          retention-days: 14
+EOF
+
+git add -A
+git commit -m "Fix project structure, Assets.xcassets, Info.plist, and IPA workflow"
+git push origin main
