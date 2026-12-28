@@ -5,13 +5,16 @@ on:
   workflow_dispatch:
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (prebuilt)
+        run: |
+          curl -sSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          chmod +x /tmp/xcodegen/bin/xcodegen
       - name: Generate Xcode project
-        run: xcodegen generate --spec project.yml
+        run: /tmp/xcodegen/bin/xcodegen generate --spec project.yml
       - name: Build unsigned iOS app
         run: |
           xcodebuild clean build \
@@ -34,3 +37,4 @@ jobs:
         with:
           name: Poseidon-unsigned-ipa
           path: Poseidon-unsigned.ipa
+          retention-days: 14
