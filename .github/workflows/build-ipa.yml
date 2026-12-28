@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build-ipa:
     runs-on: macos-26-intel
@@ -38,3 +40,15 @@ jobs:
           name: Poseidon-unsigned-ipa
           path: Poseidon-unsigned.ipa
           retention-days: 14
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 Poseidon-unsigned.ipa --clobber
+          else
+            gh release create v1.0.0 Poseidon-unsigned.ipa \
+              --title "Poseidon iOS v1.0.0" \
+              --notes "Unsigned iOS IPA for sideloading via Sideloadly, AltStore, or SideStore." \
+              --latest
+          fi
