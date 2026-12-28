@@ -1,0 +1,27 @@
+name: Poseidon
+options:
+  bundleIdPrefix: com.neptune
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Poseidon:
+    type: application
+    platform: iOS
+    sources:
+      - Poseidon
+    settings:
+      base:
+        PRODUCT_NAME: Poseidon
+        PRODUCT_BUNDLE_IDENTIFIER: com.neptune.poseidon
+        INFOPLIST_FILE: Poseidon/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+schemes:
+  Poseidon:
+    build:
+      targets:
+        Poseidon: all
