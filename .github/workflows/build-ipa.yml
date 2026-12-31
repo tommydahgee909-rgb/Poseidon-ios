@@ -44,11 +44,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.1.0 >/dev/null 2>&1; then
-            gh release upload v1.1.0 Poseidon-unsigned.ipa --clobber
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            gh release upload v1.2.0 Poseidon-unsigned.ipa --clobber
           else
-            gh release create v1.1.0 Poseidon-unsigned.ipa \
-              --title "Poseidon iOS v1.1.0" \
+            gh release create v1.2.0 Poseidon-unsigned.ipa \
+              --title "Poseidon iOS v1.2.0" \
               --notes "Unsigned iOS IPA for sideloading via Sideloadly, AltStore, or SideStore." \
               --latest
           fi
